@@ -56,6 +56,22 @@ describe('NacosHttpClient', () => {
     expect(server.requests[0]?.headers.authorization).toBe('Bearer abc');
   });
 
+  it('sends a User-Agent so AWS WAF NoUserAgent_HEADER does not block the request', async () => {
+    server = await startTestHttpServer((_request, response) => response.end('{}'));
+    const client = new NacosHttpClient({ baseUrl: server.origin });
+    await client.requestJson('GET', '/v1/console/server/state');
+    expect(server.requests[0]?.headers['user-agent']).toBe('AT-Nacos/1.0');
+  });
+
+  it('preserves caller-supplied User-Agent when present', async () => {
+    server = await startTestHttpServer((_request, response) => response.end('{}'));
+    const client = new NacosHttpClient({ baseUrl: server.origin });
+    await client.requestJson('GET', '/v1/console/server/state', {
+      headers: { 'user-agent': 'Custom-Agent/2.0' }
+    });
+    expect(server.requests[0]?.headers['user-agent']).toBe('Custom-Agent/2.0');
+  });
+
   it('classifies HTTP 410 as api-deprecated', async () => {
     server = await startTestHttpServer((_request, response) => {
       response.statusCode = 410;

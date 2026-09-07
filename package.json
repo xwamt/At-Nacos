@@ -401,7 +401,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@at-series/mcp-hub": "^0.3.3",
+    "@at-series/mcp-hub": "^0.3.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {

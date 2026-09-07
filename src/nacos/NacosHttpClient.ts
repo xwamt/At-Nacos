@@ -74,6 +74,8 @@ interface RequestPayload {
   contentType: string;
 }
 
+export const NACOS_CLIENT_USER_AGENT = 'AT-Nacos/1.0';
+
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
@@ -253,7 +255,11 @@ export class NacosHttpClient {
       const isHttps = target.protocol === 'https:';
       const client: typeof http | typeof https = isHttps ? https : http;
       const agent = this.options.agent ?? (isHttps ? defaultHttpsAgent : defaultHttpAgent);
-      const headers: Record<string, string> = { accept: defaultAccept, ...options.headers };
+      const headers: Record<string, string> = {
+        'user-agent': NACOS_CLIENT_USER_AGENT,
+        accept: defaultAccept,
+        ...options.headers
+      };
       if (payload) {
         headers['content-type'] = payload.contentType;
         headers['content-length'] = Buffer.byteLength(payload.text).toString();
