@@ -205,8 +205,7 @@ export class NacosAgentToolService {
   }
 
   private async listInstances(_input: NacosListInstancesInput): Promise<ToolInvokeResult> {
-    const all = await this.configManager.listInstances();
-    const allowed = all.filter((inst) => inst.allowBackgroundAccess);
+    const allowed = await this.listAuthorizedInstancesForHealth();
     return {
       ok: true,
       result: {
@@ -217,6 +216,21 @@ export class NacosAgentToolService {
         }))
       }
     };
+  }
+
+  /**
+   * Read-only local-config listing for Bridge `GET /health.targets` (v1 §7.4).
+   * Enforces `allowBackgroundAccess === true` with zero remote HTTP I/O.
+   */
+  async listAuthorizedInstancesForHealth(): Promise<Array<{ id: string; label: string; serverUrl: string }>> {
+    const all = await this.configManager.listInstances();
+    return all
+      .filter((inst) => inst.allowBackgroundAccess)
+      .map((inst) => ({
+        id: inst.id,
+        label: inst.label,
+        serverUrl: inst.serverUrl
+      }));
   }
 
   private async listNamespaces(input: NacosListNamespacesInput): Promise<ToolInvokeResult> {

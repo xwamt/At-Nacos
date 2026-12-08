@@ -4,6 +4,19 @@
 
 ---
 
+## [v0.1.4] - 2026-12-08
+
+**HTTP WAF 兼容性修复与 MCP Hub `@at-series/mcp-hub@^0.4.0` 升级 🚀**
+
+### 🛠 缺陷修复与兼容性 (Fixes)
+- **AWS WAF 默认请求头兼容**：`NacosHttpClient` 请求发送默认 `User-Agent` 头，避免部分云端 / AWS WAF 网关拦截空 `User-Agent` 的 API 请求。
+
+### 🌐 MCP Hub `^0.4.0` 与跨插件目标发现
+- **适配 `GET /health.targets`**：在 `NacosAgentToolService` 中新增 `listAuthorizedInstancesForHealth()` 并接入 `BridgeServer` 的 `GET /health` 响应，仅从本地配置构建已授权 Nacos 实例摘要（严格遵循 `allowBackgroundAccess` 门禁，零远端网络 I/O、不落盘），配合 Hub `at_list_targets` 实现跨插件一步定位目标实例。
+- **升级 `@at-series/mcp-hub` 至 `^0.4.0`**：内置最新 `hub.js`（包含 `0.3.4` IDE 断连优雅退出修复及 `0.4.0` 目标感知路由、多词 `at_search_tools`、僵尸 PID 清理、`0700` 目录权限与审计脱敏加固）。
+
+---
+
 ## [v0.1.3] - 2026-08-31
 
 **8 项功能/性能优化合入与 MCP Hub ^0.3.3 升级 🚀**

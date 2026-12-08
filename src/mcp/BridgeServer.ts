@@ -9,6 +9,7 @@ import {
   createBridgeToken,
   FsBridgePublisher,
   timingSafeEqualToken,
+  type BridgeTargetSummary,
   type HostApp
 } from '@at-series/mcp-hub';
 import type { NacosAgentToolService } from '../agent/NacosAgentToolService';
@@ -192,6 +193,14 @@ export class BridgeServer {
   }
 }
 
+function toOriginEndpoint(rawUrl: string): string | undefined {
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createBridgeRequestHandler(
   deps: BridgeHandlerDependencies
 ): (request: BridgeRequest) => Promise<BridgeResponse> {
@@ -214,6 +223,25 @@ export function createBridgeRequestHandler(
     }
 
     if (request.method === 'GET' && request.path === '/health') {
+      let targets: BridgeTargetSummary[] | undefined;
+      if (typeof deps.toolService?.listAuthorizedInstancesForHealth === 'function') {
+        try {
+          const authorized = await deps.toolService.listAuthorizedInstancesForHealth();
+          targets = authorized.map((inst) => {
+            const endpoint = toOriginEndpoint(inst.serverUrl);
+            return {
+              id: inst.id,
+              name: inst.label || inst.id,
+              kind: 'nacos',
+              state: 'configured' as const,
+              ...(endpoint ? { endpoint } : {})
+            };
+          });
+        } catch {
+          targets = [];
+        }
+      }
+
       return {
         status: 200,
         body: {
@@ -223,7 +251,8 @@ export function createBridgeRequestHandler(
           pluginId: AT_NACOS_PLUGIN_ID,
           pluginDisplayName,
           pluginVersion: deps.pluginVersion,
-          hostApp: deps.hostApp
+          hostApp: deps.hostApp,
+          ...(targets !== undefined ? { targets } : {})
         }
       };
     }

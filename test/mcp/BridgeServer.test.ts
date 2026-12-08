@@ -88,6 +88,37 @@ describe('BridgeServer', () => {
     );
   });
 
+  it('reports authorized Nacos instances with origin-only endpoints in /health.targets', async () => {
+    server = new BridgeServer({
+      home: tmpHome,
+      hostApp: 'cursor',
+      pluginVersion: '0.1.0',
+      toolService: {
+        ...mockToolService,
+        listAuthorizedInstancesForHealth: vi.fn(async () => [
+          {
+            id: 'nacos-prod',
+            label: 'Prod Nacos',
+            serverUrl: 'https://nacos:pwd@nacos.example.com:8848/nacos?namespace=prod'
+          }
+        ])
+      } as never
+    });
+    await server.start();
+
+    const res = await makeRequest('/health', { token: server.getToken() });
+    expect(res.status).toBe(200);
+    expect((res.body as { targets: unknown }).targets).toEqual([
+      {
+        id: 'nacos-prod',
+        name: 'Prod Nacos',
+        kind: 'nacos',
+        state: 'configured',
+        endpoint: 'https://nacos.example.com:8848'
+      }
+    ]);
+  });
+
   it('rejects unauthenticated requests with 401', async () => {
     server = new BridgeServer({
       home: tmpHome,
